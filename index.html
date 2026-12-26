@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#6555d9">
+<title>w AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ff;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#24213a}
+header{background:linear-gradient(135deg,#5546c9,#9574ec);color:white;padding:25px 20px 30px;border-radius:0 0 25px 25px}
+.logo{font-size:30px;font-weight:800}
+.sub{opacity:.85;font-size:14px;margin-top:5px}
+main{max-width:650px;margin:auto;padding:16px}
+.chat{background:white;border-radius:20px;padding:16px;min-height:48vh;box-shadow:0 5px 20px #30208012}
+.msg{padding:12px 15px;border-radius:16px;margin:10px 0;line-height:1.5;white-space:pre-wrap}
+.bot{background:#f0edff;margin-right:25px}
+.me{background:#6555d9;color:white;margin-left:25px}
+.controls{display:flex;gap:8px;margin-top:14px}
+input[type=text]{min-width:0;flex:1;border:1px solid #ddd6fe;border-radius:14px;padding:14px;font-size:16px}
+button{border:0;border-radius:13px;padding:12px 15px;background:#6555d9;color:white;font-size:15px}
+button:active{opacity:.75}
+.tools{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.tools button{background:#e8e3ff;color:#5142b5}
+#preview{max-width:100%;max-height:180px;display:none;margin-top:12px;border-radius:12px}
+.note{font-size:12px;color:#777;margin:14px 3px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">✦ w AI</div>
+  <div class="sub">你的智能助手 · 支持多语言</div>
+</header>
+<main>
+  <section class="chat" id="chat">
+    <div class="msg bot">你好！我是 w AI。😊<br>你可以输入文字，或使用 iPhone 键盘听写与语音朗读。</div>
+  </section>
+  <img id="preview" alt="图片预览">
+  <div class="controls">
+    <input id="message" type="text" placeholder="输入你想问的问题…">
+    <button onclick="send()">发送</button>
+  </div>
+  <div class="tools">
+    <button onclick="listen()">🎤 语音输入</button>
+    <button onclick="speakLast()">🔊 朗读回答</button>
+    <button onclick="document.getElementById('photo').click()">🖼️ 选择图片</button>
+    <button onclick="clearChat()">清空对话</button>
+  </div>
+  <input id="photo" type="file" accept="image/*" hidden onchange="showPhoto(event)">
+  <div class="note">语音功能使用设备和浏览器支持的能力。当前版本尚未连接 AI 云端服务。</div>
+</main>
+<script>
+let lastAnswer="你好！我是 w AI。";
+function add(text,who){
+  const d=document.createElement("div");
+  d.className="msg "+who;
+  d.textContent=text;
+  document.getElementById("chat").appendChild(d);
+  d.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function answer(q){
+  if(/你好|hello|hi/i.test(q)) return "你好！很高兴和你聊天。😊";
+  if(/你是谁|名字/.test(q)) return "我是 w AI，你的智能助手。";
+  if(/时间|日期/.test(q)) return "现在的设备时间是："+new Date().toLocaleString();
+  if(/图片/.test(q)) return "你可以点击“选择图片”上传图片。目前版本只能预览图片，还没有接入图像识别 AI。";
+  return "我收到了你的消息：“"+q+"”。目前 w AI 还没有连接真正的 AI 模型。下一步可以为它接入 AI 对话服务。";
+}
+function send(){
+  const el=document.getElementById("message");
+  const q=el.value.trim();
+  if(!q)return;
+  add(q,"me");el.value="";
+  lastAnswer=answer(q);
+  add(lastAnswer,"bot");
+}
+document.getElementById("message").addEventListener("keydown",e=>{
+  if(e.key==="Enter")send();
+});
+function speakLast(){
+  if(!("speechSynthesis" in window)){alert("当前浏览器不支持语音朗读。");return;}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(lastAnswer);
+  u.lang=navigator.language||"zh-CN";
+  speechSynthesis.speak(u);
+}
+function listen(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){
+    alert("当前 Safari 暂不支持网页语音识别。请点输入框，再点击 iPhone 键盘上的麦克风听写。");
+    document.getElementById("message").focus();
+    return;
+  }
+  const r=new SR();
+  r.lang=navigator.language||"zh-CN";
+  r.onresult=e=>{
+    document.getElementById("message").value=e.results[0][0].transcript;
+  };
+  r.onerror=()=>alert("语音识别暂不可用，请使用 iPhone 键盘听写。");
+  r.start();
+}
+function showPhoto(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  const img=document.getElementById("preview");
+  img.src=URL.createObjectURL(file);
+  img.style.display="block";
+  add("已选择图片："+file.name+"。目前版本可以预览图片，尚不能识别图片内容。","bot");
+}
+function clearChat(){
+  document.getElementById("chat").innerHTML="";
+  lastAnswer="你好！我是 w AI。";
+  add("对话已清空。你好！我是 w AI。","bot");
+}
+</script>
+</body>
+</html>
